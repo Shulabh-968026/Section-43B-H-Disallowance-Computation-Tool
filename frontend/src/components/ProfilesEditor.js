@@ -19,7 +19,7 @@ export default function ProfilesEditor({ session, onUpdated }) {
 
   useEffect(() => {
     setRows((session?.profiles || []).map((p) => ({ ...p })));
-  }, [session?.id, session?.profile_count]);
+  }, [session?.id, session?.profiles]);
 
   const filtered = useMemo(() => {
     const f = filter.trim().toLowerCase();

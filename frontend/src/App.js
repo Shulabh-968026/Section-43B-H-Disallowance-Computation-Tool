@@ -1,19 +1,28 @@
 import { useEffect } from "react";
 import "@/App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Toaster } from "@/components/ui/sonner";
+import ClientsPage from "@/pages/ClientsPage";
+import ClientModulesPage from "@/pages/ClientModulesPage";
 import Dashboard from "@/pages/Dashboard";
+import Clause44Placeholder from "@/pages/Clause44Placeholder";
 
 function App() {
   useEffect(() => {
-    document.title = "AssureAI · 43B(h) MSME Disallowance";
+    document.title = "MSS × Assure · Audit Utilities";
   }, []);
   return (
     <div className="App">
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<Dashboard />} />
-          <Route path="/session/:sid" element={<Dashboard />} />
+          <Route path="/" element={<Navigate to="/clients" replace />} />
+          <Route path="/clients" element={<ClientsPage />} />
+          <Route path="/clients/:cid" element={<ClientModulesPage />} />
+          <Route path="/clients/:cid/utilities/43bh" element={<Dashboard />} />
+          <Route path="/clients/:cid/utilities/43bh/sessions/:sid" element={<Dashboard />} />
+          <Route path="/clients/:cid/utilities/clause44" element={<Clause44Placeholder />} />
+          {/* legacy redirects */}
+          <Route path="/session/:sid" element={<Navigate to="/clients" replace />} />
         </Routes>
       </BrowserRouter>
       <Toaster richColors position="top-right" />

@@ -43,10 +43,12 @@ MSME_TYPE_OPTIONS = ["Micro", "Small", "Medium"]
 class SessionCreate(BaseModel):
     name: Optional[str] = None
     fy: Optional[str] = None  # e.g., "2022-23"
+    client_id: Optional[str] = None
 
 
 class SessionOut(BaseModel):
     id: str
+    client_id: Optional[str] = None
     name: Optional[str] = None
     fy: Optional[str] = None
     created_at: str
@@ -57,6 +59,20 @@ class SessionOut(BaseModel):
     yearend_count: int = 0
     profile_count: int = 0
     payment_count: int = 0
+
+
+class ClientCreate(BaseModel):
+    name: str
+    file_no: Optional[str] = ""
+    client_type: Optional[str] = "Single"  # Single / Group
+
+
+class ClientOut(BaseModel):
+    id: str
+    name: str
+    file_no: Optional[str] = ""
+    client_type: Optional[str] = "Single"
+    created_at: str
 
 
 class ProfileRow(BaseModel):
@@ -397,11 +413,68 @@ async def root():
     return {"app": "AssureAI 43B(h) MSME Disallowance API", "status": "ok"}
 
 
+# ----- Clients -----
+async def _ensure_seed_client() -> dict:
+    """Ensure ABC Textile Mills seed client exists; attach orphan sessions to it."""
+    seed = await db.clients.find_one({"file_no": "A-504"}, {"_id": 0})
+    if not seed:
+        seed = {
+            "id": str(uuid.uuid4()),
+            "name": "ABC Textile Mills",
+            "file_no": "A-504",
+            "client_type": "Single",
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        }
+        await db.clients.insert_one(seed)
+    # Attach any session without client_id to the seed client (one-time migration)
+    await db.sessions.update_many(
+        {"$or": [{"client_id": {"$exists": False}}, {"client_id": None}, {"client_id": ""}]},
+        {"$set": {"client_id": seed["id"]}},
+    )
+    return seed
+
+
+@api_router.get("/clients", response_model=list[ClientOut])
+async def list_clients():
+    await _ensure_seed_client()
+    docs = await db.clients.find({}, {"_id": 0}).sort("created_at", 1).to_list(500)
+    return [ClientOut(**d) for d in docs]
+
+
+@api_router.get("/clients/{cid}", response_model=ClientOut)
+async def get_client(cid: str):
+    await _ensure_seed_client()
+    doc = await db.clients.find_one({"id": cid}, {"_id": 0})
+    if not doc:
+        raise HTTPException(404, "Client not found")
+    return ClientOut(**doc)
+
+
+@api_router.post("/clients", response_model=ClientOut)
+async def create_client(payload: ClientCreate):
+    cid = str(uuid.uuid4())
+    doc = {
+        "id": cid,
+        "name": payload.name,
+        "file_no": payload.file_no or "",
+        "client_type": payload.client_type or "Single",
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    await db.clients.insert_one(doc)
+    return ClientOut(**doc)
+
+
 @api_router.post("/sessions", response_model=SessionOut)
 async def create_session(payload: SessionCreate):
     sid = str(uuid.uuid4())
+    # Default to seed client when client_id missing
+    client_id = payload.client_id
+    if not client_id:
+        seed = await _ensure_seed_client()
+        client_id = seed["id"]
     doc = {
         "id": sid,
+        "client_id": client_id,
         "name": payload.name or "Untitled Computation",
         "fy": payload.fy or "",
         "created_at": datetime.now(timezone.utc).isoformat(),
@@ -415,8 +488,11 @@ async def create_session(payload: SessionCreate):
 
 
 @api_router.get("/sessions", response_model=list[SessionOut])
-async def list_sessions():
-    docs = await db.sessions.find({}, {"_id": 0}).sort("created_at", -1).to_list(200)
+async def list_sessions(client_id: Optional[str] = None):
+    query: dict = {}
+    if client_id:
+        query["client_id"] = client_id
+    docs = await db.sessions.find(query, {"_id": 0}).sort("created_at", -1).to_list(200)
     return [_session_summary(d) for d in docs]
 
 
@@ -693,6 +769,7 @@ async def export_results(sid: str):
 def _session_summary(doc: dict) -> SessionOut:
     return SessionOut(
         id=doc["id"],
+        client_id=doc.get("client_id"),
         name=doc.get("name"),
         fy=doc.get("fy"),
         created_at=doc.get("created_at", ""),
@@ -704,6 +781,14 @@ def _session_summary(doc: dict) -> SessionOut:
         profile_count=len(doc.get("profiles") or []),
         payment_count=len(doc.get("payments") or []),
     )
+
+
+@app.on_event("startup")
+async def _startup_seed():
+    try:
+        await _ensure_seed_client()
+    except Exception:
+        logger.exception("seed client failed")
 
 
 # ============================ App wiring ============================

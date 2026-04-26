@@ -1,0 +1,35 @@
+{
+  "summary": "Iteration 2 testing PASSED. Backend (14/14 pytest): clients CRUD (list/get/404/create), client-scoped sessions (create with client_id, list filter by client_id, get session includes client_id), full 43BH lifecycle still works under client scope (yearend→65, profiles→29, payments uploaded, compute KPIs total_outstanding=3344769 / final_disallowance=2854490 / total_exempt=321053 / counts 51/6/8 ✓, template+export xlsx, delete). Frontend (Playwright): /clients page loads with app-sidebar+nav-clients+ABC card; Add Client dialog creates a new client and increments client-count from 2→3; clicking ABC card navigates to /clients/<cid>; module catalog shows all 9 cards (module-43bh, module-clause44 LIVE+enabled; the 7 others disabled with COMING SOON); catalog-status shows '2 Live · 7 Coming Soon'; module-clause44 navigates to /utilities/clause44 and clause44-placeholder visible; module-43bh navigates to /utilities/43bh which auto-redirects to /utilities/43bh/sessions/<sid> (intentional per spec); breadcrumbs (crumb-clients, crumb-client) and back-to-modules link present; profile bug regression FIXED — profile-completeness shows 22/29 after template upload and profile-sector-0 contains 'Manufacturing'; Run Computation succeeded end-to-end (toast 'Computed · 51 disallowed bills') with KPIs Outstanding ₹33,44,769 · Exempt ₹3,21,053 · Disallowance ₹28,54,490 visible.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Add Client Dialog", "issues": ["Console warning: 'Missing Description or aria-describedby for DialogContent' — accessibility nit, non-blocking. Add <DialogDescription> or aria-describedby to silence it."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_clients_iter2.py",
+    "/app/backend/tests/test_msme_43bh.py",
+    "/app/test_reports/pytest/iter2_clients.xml"
+  ],
+  "action_items": [
+    "(Optional) Add DialogDescription/aria-describedby to ClientsPage Add-Client Dialog and any other Radix DialogContent usages to remove the console a11y warning."
+  ],
+  "critical_code_review_comments": [
+    "_ensure_seed_client() runs on every list/get/create call which performs an extra unconditional update_many even after the one-time migration is complete. Consider caching a 'migrated' flag in-memory or moving the migration to a one-shot startup hook only.",
+    "create_client() does not validate/normalise client_type (Single|Group); a typo like 'group' would persist as-is. Use a Literal/Enum in Pydantic.",
+    "GET /api/clients returns up to 500 docs without pagination; fine now but add limit/skip query params before scaling.",
+    "Frontend ClientsPage refresh() triggers a fresh /clients call after add — works but optimistic insertion would feel snappier."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_clients_iter2.py"
+  ],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "test_credentials": "No auth required",
+  "seed_data_creation": "Backend tests create a transient TEST_Co client (file_no T-001, Group) and a TEST_iter2_session (deleted on teardown). Auto-seeded ABC Textile Mills (file_no A-504) is verified but not modified. Frontend test creates a TEST_PWClient (file_no PW-001) which is left in DB — main agent may want to clean up if needed.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Iter 2 covers Clients + client-scoped sessions + 43BH + bug regression (profiles refresh after Excel upload). Run with: pytest /app/backend/tests/test_clients_iter2.py -v (14 tests). Frontend has app-sidebar/nav-clients/client-card-<id>/add-client-btn/new-client-name/new-client-file/new-client-type/confirm-add-client/client-count/module-<key>/catalog-status/clause44-placeholder/crumb-clients/crumb-client/back-to-modules/yearend-file-input/profiles-file-input/profile-completeness/profile-sector-0/tab-profiles/tab-payments/payments-file-input/run-computation-btn data-testids. /clients/<cid>/utilities/43bh auto-redirects to /sessions/<sid> when a session exists for that client (intentional). Test client TEST_PWClient (PW-001) lingers in DB.",
+  "rca of the issue": "No issues found. All backend endpoints + frontend flows verified end-to-end against public REACT_APP_BACKEND_URL. Bug fix for ProfilesEditor useEffect dependency on session?.profiles confirmed working — 0/29 → 22/29 after template.xlsx upload and sector-0 displays 'Manufacturing'."
+}
