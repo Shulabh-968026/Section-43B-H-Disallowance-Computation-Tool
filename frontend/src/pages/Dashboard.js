@@ -28,16 +28,6 @@ export default function Dashboard() {
     return data;
   }, []);
 
-  const createSession = useCallback(async () => {
-    const { data } = await api.post(`/sessions`, {
-      client_id: cid,
-      name: "Tax Audit FY 2022-23",
-      fy: "2022-23",
-    });
-    navigate(`/clients/${cid}/utilities/43bh/sessions/${data.id}`, { replace: true });
-    return data;
-  }, [navigate, cid]);
-
   // Load client metadata
   useEffect(() => {
     if (!cid) return;
@@ -51,27 +41,23 @@ export default function Dashboard() {
     })();
   }, [cid, navigate]);
 
-  // Bootstrap: load existing or create session for this client
+  // Bootstrap: require explicit sid; otherwise bounce to Landing
   useEffect(() => {
     (async () => {
       try {
         if (sid) {
           await loadSession(sid);
         } else if (cid) {
-          const { data } = await api.get(`/sessions`, { params: { client_id: cid } });
-          if (data.length > 0) {
-            navigate(`/clients/${cid}/utilities/43bh/sessions/${data[0].id}`, { replace: true });
-          } else {
-            await createSession();
-          }
+          navigate(`/clients/${cid}/utilities/43bh`, { replace: true });
+          return;
         }
       } catch (e) {
-        toast.error("Failed to initialize session");
+        toast.error("Failed to load session");
       } finally {
         setBootstrapping(false);
       }
     })();
-  }, [sid, cid, loadSession, createSession, navigate]);
+  }, [sid, cid, loadSession, navigate]);
 
   // Auto-switch to Results only on the very first session load, not after refreshes
   const initialSwitchDone = useRef(false);
@@ -118,12 +104,6 @@ export default function Dashboard() {
     }
   };
 
-  const newSession = async () => {
-    initialSwitchDone.current = true; // prevent auto-switch back to results
-    await createSession();
-    setTab("yearend");
-  };
-
   if (bootstrapping) {
     return (
       <AppShell>
@@ -145,15 +125,25 @@ export default function Dashboard() {
             {client?.name || "…"}
           </Link>
           <span className="text-gray-300">/</span>
-          <span className="text-gray-900 font-medium">43BH MSME Disallowance</span>
+          <Link
+            to={`/clients/${cid}/utilities/43bh`}
+            className="hover:text-gray-900"
+            data-testid="crumb-runs"
+          >
+            43BH MSME Disallowance
+          </Link>
+          <span className="text-gray-300">/</span>
+          <span className="text-gray-900 font-medium font-mono">
+            {session?.fy || "Run"} · {session?.id?.slice(0, 8) || "…"}
+          </span>
         </div>
 
         <Link
-          to={`/clients/${cid}`}
+          to={`/clients/${cid}/utilities/43bh`}
           className="inline-flex items-center gap-2 text-xs text-gray-500 hover:text-gray-900 mb-4"
-          data-testid="back-to-modules"
+          data-testid="back-to-runs"
         >
-          <ArrowLeft size={14} /> Back to utilities
+          <ArrowLeft size={14} /> Back to runs
         </Link>
 
         {/* Page header */}
@@ -171,6 +161,11 @@ export default function Dashboard() {
               <div className="mt-3 text-xs text-gray-600 font-mono">
                 Client: <span className="font-semibold text-gray-900">{client.name}</span>{" "}
                 · FILE {client.file_no} · {client.client_type}
+                {session?.fy && (
+                  <>
+                    {" "}· <span className="text-gray-900">{session.fy}</span>
+                  </>
+                )}
                 {session?.id && (
                   <>
                     {" "}· SID <span className="text-gray-900">{session.id.slice(0, 8)}</span>
@@ -180,13 +175,13 @@ export default function Dashboard() {
             )}
           </div>
           <div className="flex items-center gap-2">
-            <button
-              onClick={newSession}
+            <Link
+              to={`/clients/${cid}/utilities/43bh`}
               className="btn-outline-swiss flex items-center gap-2"
               data-testid="new-session-btn"
             >
-              <Plus size={14} /> New Computation
-            </button>
+              <Plus size={14} /> New Run
+            </Link>
             <button
               onClick={runCompute}
               disabled={busy || !session?.has_yearend}

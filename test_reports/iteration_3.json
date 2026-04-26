@@ -1,0 +1,32 @@
+{
+  "summary": "Iteration 3 PASSED end-to-end. Backend pytest 6/6: SessionOut now exposes scope/source_filename/payments_filename/generated_by; POST /api/sessions accepts FY literal ('FY 2023-24') and stores it; POST /sessions/{sid}/yearend captures source_filename='yearend.xlsx'; POST /sessions/{sid}/payments captures payments_filename='payments.json'; GET /api/sessions?client_id=<cid> filters correctly; full lifecycle (yearend->profiles->payments->compute->export xlsx) still passes. Frontend Playwright: /clients/<cid>/utilities/43bh shows Landing (no auto-redirect), data-testids verified (utility-tile, choose-period-section, fy-select default 'FY 2022-23', start-run-btn, runs-section); FY dropdown lists FY 2026-27 down to FY 2018-19 (9 options); selecting 'FY 2023-24' + Start Run navigates to /sessions/<new-sid> with 'FY 2023-24' shown in workbench header; uploading sample yearend.xlsx and clicking back-to-runs shows the new run under 'FY 2023-24' group with 'yearend.xlsx' filename visible (not 'No source file uploaded'); run-open-<sid> opens workbench and breadcrumbs (crumb-clients/crumb-client/crumb-runs) all render; new-session-btn returns to landing; archive flow (run-archive-<sid> -> run-archive-confirm-<sid>) decrements row count by 1 and removes the row; legacy sessions correctly display italic 'No source file uploaded'; modules catalog still has module-43bh + module-clause44 LIVE.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iter3_landing.py",
+    "/app/backend/tests/test_clients_iter2.py",
+    "/app/backend/tests/test_msme_43bh.py",
+    "/app/test_reports/pytest/iter3.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "buildFYOptions() in Utility43BHLanding.js generates options up to current FY (FY 2026-27 in Jan-2026 runtime), but DEFAULT_FY is hard-coded to 'FY 2022-23'. Consider deriving default from current FY-1 or making it configurable; otherwise users in 2027+ will keep seeing a stale default.",
+    "DELETE /api/sessions/{sid} permanently deletes — naming is 'archive' on the UI but action is hard delete. Consider an actual is_archived flag for soft-delete + restore (matches the 'Archive' verbiage).",
+    "Dashboard.js auto-switches to results tab via initialSwitchDone ref — fine, but note that on a freshly created run the Dashboard fetches /clients/<cid> and /sessions/<sid> in two sequential effects causing brief 'Loading...' before crumbs render; this caused a transient breadcrumb-not-found in the first run-through (resolved with a wait_for_selector). Consider Promise.all in bootstrap.",
+    "_session_summary excludes _id implicitly via Pydantic model — good. Make sure other endpoints that return raw dicts (GET /sessions/{sid}) also exclude _id (currently uses {'_id': 0} projection — OK)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iter3_landing.py"
+  ],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "test_credentials": "No auth required",
+  "seed_data_creation": "Backend tests create transient TEST_iter3_run / TEST_yefname / TEST_pname / TEST_lifecycle sessions and delete them on teardown. Auto-seeded ABC Textile Mills (file_no A-504) is verified, not modified. Frontend Playwright created and archived a 'FY 2020-21' run under ABC and left a 'FY 2023-24' run with yearend.xlsx uploaded (used to assert filename capture); main agent may clean these via DELETE /api/sessions/{sid} if desired.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Iter 3 covers Landing page (FY dropdown + Start Run + Runs grouped by FY + Archive) and SessionOut filename fields. Key data-testids: utility-tile, choose-period-section, fy-select, start-run-btn, runs-section, runs-empty, run-group-<FY>, run-row-<sid>, run-open-<sid>, run-archive-<sid>, run-archive-confirm-<sid>, back-to-runs, new-session-btn, crumb-clients/crumb-client/crumb-runs. Run backend with: pytest /app/backend/tests/test_iter3_landing.py -v. Note: DEFAULT_FY in Utility43BHLanding.js is hard-coded 'FY 2022-23' — frontend testing should not assume default matches current FY.",
+  "rca of the issue": "No issues. Initial breadcrumb-missing failure in 1st Playwright run was a test-side timing issue (page mid-load); re-run with wait_for_selector confirmed all breadcrumbs render correctly. All 6 backend tests + all 13 frontend test points from the review request passed."
+}

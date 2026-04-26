@@ -51,6 +51,10 @@ class SessionOut(BaseModel):
     client_id: Optional[str] = None
     name: Optional[str] = None
     fy: Optional[str] = None
+    scope: Optional[str] = "Single scope"
+    source_filename: Optional[str] = ""
+    payments_filename: Optional[str] = ""
+    generated_by: Optional[str] = "S Dhananjayan"
     created_at: str
     has_yearend: bool = False
     has_profiles: bool = False
@@ -477,6 +481,10 @@ async def create_session(payload: SessionCreate):
         "client_id": client_id,
         "name": payload.name or "Untitled Computation",
         "fy": payload.fy or "",
+        "scope": "Single scope",
+        "source_filename": "",
+        "payments_filename": "",
+        "generated_by": "S Dhananjayan",
         "created_at": datetime.now(timezone.utc).isoformat(),
         "yearend_bills": [],
         "profiles": [],
@@ -550,7 +558,12 @@ async def upload_yearend(sid: str, file: UploadFile = File(...)):
 
     await db.sessions.update_one(
         {"id": sid},
-        {"$set": {"yearend_bills": bills, "profiles": profiles, "results": None}},
+        {"$set": {
+            "yearend_bills": bills,
+            "profiles": profiles,
+            "results": None,
+            "source_filename": file.filename or "",
+        }},
     )
     return {
         "bill_count": len(bills),
@@ -660,7 +673,14 @@ async def upload_payments(sid: str, file: UploadFile = File(...)):
     except Exception as e:
         logger.exception("payments parse failed")
         raise HTTPException(400, f"Failed to parse JSON: {e}")
-    await db.sessions.update_one({"id": sid}, {"$set": {"payments": payments, "results": None}})
+    await db.sessions.update_one(
+        {"id": sid},
+        {"$set": {
+            "payments": payments,
+            "results": None,
+            "payments_filename": file.filename or "",
+        }},
+    )
     return {"payment_count": len(payments)}
 
 
@@ -772,6 +792,10 @@ def _session_summary(doc: dict) -> SessionOut:
         client_id=doc.get("client_id"),
         name=doc.get("name"),
         fy=doc.get("fy"),
+        scope=doc.get("scope") or "Single scope",
+        source_filename=doc.get("source_filename") or "",
+        payments_filename=doc.get("payments_filename") or "",
+        generated_by=doc.get("generated_by") or "S Dhananjayan",
         created_at=doc.get("created_at", ""),
         has_yearend=bool(doc.get("yearend_bills")),
         has_profiles=bool(doc.get("profiles")),
