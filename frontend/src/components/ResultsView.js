@@ -1,13 +1,16 @@
 import { useMemo, useState } from "react";
-import { Download, Search, Filter as FilterIcon, AlertCircle, CheckCheck, ShieldOff, BadgeCheck } from "lucide-react";
+import {
+  Download, Search, Filter as FilterIcon, AlertCircle, CheckCheck, ShieldOff, BadgeCheck,
+  Wallet,
+} from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { API, formatINR, formatINRCompact, formatDate } from "@/lib/api";
 
 const STATUS_FILTERS = [
   { id: "all", label: "All", icon: FilterIcon },
-  { id: "Disallowed", label: "Disallowed", icon: ShieldOff },
   { id: "Allowed", label: "Allowed", icon: CheckCheck },
   { id: "Exempt", label: "Exempt", icon: BadgeCheck },
+  { id: "Disallowed", label: "Disallowed", icon: ShieldOff },
 ];
 
 function StatusBadge({ status }) {
@@ -23,22 +26,58 @@ function StatusBadge({ status }) {
   );
 }
 
-function KpiCard({ label, sub, value, hint, active, onClick, accentClass = "", testId }) {
+function KpiCard({ label, sub, value, hint, active, onClick, tone = "neutral", testId, Icon }) {
+  const tones = {
+    neutral: {
+      ring: "before:bg-gradient-to-b before:from-slate-700 before:to-slate-900",
+      tint: "bg-slate-50",
+      iconBg: "bg-slate-900 text-white",
+      valueColor: "text-slate-900",
+      activeBg: "bg-slate-100",
+    },
+    allowed: {
+      ring: "before:bg-gradient-to-b before:from-emerald-400 before:to-emerald-700",
+      tint: "bg-emerald-50/60",
+      iconBg: "bg-emerald-600 text-white",
+      valueColor: "text-emerald-800",
+      activeBg: "bg-emerald-100/70",
+    },
+    exempt: {
+      ring: "before:bg-gradient-to-b before:from-blue-400 before:to-blue-700",
+      tint: "bg-blue-50/60",
+      iconBg: "bg-blue-600 text-white",
+      valueColor: "text-blue-800",
+      activeBg: "bg-blue-100/70",
+    },
+    disallowed: {
+      ring: "before:bg-gradient-to-b before:from-rose-400 before:to-rose-700",
+      tint: "bg-rose-50/60",
+      iconBg: "bg-rose-600 text-white",
+      valueColor: "text-rose-800",
+      activeBg: "bg-rose-100/70",
+    },
+  };
+  const t = tones[tone] || tones.neutral;
   return (
     <button
       onClick={onClick}
-      className={`swiss-card text-left p-5 w-full ${active ? "kpi-card-active" : ""}`}
+      className={`swiss-card relative overflow-hidden text-left p-5 w-full transition
+        before:content-[''] before:absolute before:left-0 before:top-0 before:bottom-0 before:w-[3px] ${t.ring}
+        ${active ? `${t.activeBg} kpi-card-active` : t.tint}
+        hover:${t.activeBg}`}
       data-testid={testId}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="section-label">{label}</div>
-        {accentClass && <div className={`h-2 w-2 rounded-full ${accentClass}`} />}
+        <div className={`h-7 w-7 rounded-sm flex items-center justify-center ${t.iconBg}`}>
+          {Icon ? <Icon size={14} /> : null}
+        </div>
       </div>
-      <div className="mt-4 font-display text-3xl md:text-[34px] font-semibold tracking-tight text-gray-900 font-mono">
+      <div className={`mt-4 font-display text-3xl md:text-[32px] font-semibold tracking-tight font-mono ${t.valueColor}`}>
         {value}
       </div>
       {sub && <div className="mt-1 text-xs text-gray-500 font-mono">{sub}</div>}
-      {hint && <div className="mt-3 text-[11px] text-gray-500">{hint}</div>}
+      {hint && <div className="mt-3 text-[11px] text-gray-600">{hint}</div>}
     </button>
   );
 }
@@ -92,7 +131,7 @@ export default function ResultsView({ session, results, onRecompute }) {
   return (
     <div className="space-y-6" data-testid="results-view">
       {/* KPI cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
         <KpiCard
           label="Total Outstanding"
           value={formatINR(summary.total_outstanding)}
@@ -100,7 +139,20 @@ export default function ResultsView({ session, results, onRecompute }) {
           hint={`${summary.bill_count} bills · all transactions`}
           active={filter === "all"}
           onClick={() => setFilter("all")}
+          tone="neutral"
+          Icon={Wallet}
           testId="kpi-card-outstanding"
+        />
+        <KpiCard
+          label="Total Allowed"
+          value={formatINR(summary.total_allowed)}
+          sub={formatINRCompact(summary.total_allowed)}
+          hint={`${summary.allowed_count} bills · paid within statutory limit`}
+          active={filter === "Allowed"}
+          onClick={() => setFilter("Allowed")}
+          tone="allowed"
+          Icon={CheckCheck}
+          testId="kpi-card-allowed"
         />
         <KpiCard
           label="Total Exempt"
@@ -109,7 +161,8 @@ export default function ResultsView({ session, results, onRecompute }) {
           hint={`${summary.exempt_count} bills · Trading / Medium / Capital Goods`}
           active={filter === "Exempt"}
           onClick={() => setFilter("Exempt")}
-          accentClass="bg-blue-500"
+          tone="exempt"
+          Icon={BadgeCheck}
           testId="kpi-card-exempt"
         />
         <KpiCard
@@ -119,7 +172,8 @@ export default function ResultsView({ session, results, onRecompute }) {
           hint={`${summary.disallowed_count} bills · added back to taxable income`}
           active={filter === "Disallowed"}
           onClick={() => setFilter("Disallowed")}
-          accentClass="bg-red-500"
+          tone="disallowed"
+          Icon={ShieldOff}
           testId="kpi-card-disallowance"
         />
       </div>
