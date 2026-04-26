@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { api } from "@/lib/api";
 import AppShell from "@/components/AppShell";
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter,
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -71,6 +71,9 @@ export default function ClientsPage() {
             <DialogContent className="rounded-sm">
               <DialogHeader>
                 <DialogTitle className="font-display">New Client File</DialogTitle>
+                <DialogDescription className="text-xs text-gray-500">
+                  Add a new client to your audit workspace.
+                </DialogDescription>
               </DialogHeader>
               <div className="space-y-4 py-2">
                 <div>

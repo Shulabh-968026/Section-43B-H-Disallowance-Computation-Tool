@@ -39,8 +39,16 @@ capital-goods exclusion, and produce an audit-grade report.
 - ✅ Status-coloured audit table with delay days, reason, due date basis
 - ✅ Multi-sheet Excel export (Summary / Audit Detail / Disclaimers)
 - ✅ Swiss high-contrast Light theme per design_guidelines.json
-- ✅ 14/14 backend pytest tests pass (numeric assertions verify computation)
-- ✅ Frontend e2e Playwright flow verified
+
+### Iteration 2 (2026-04-26)
+- ✅ Three-step navigation: `/clients` → `/clients/:cid` (9-module catalog) → `/clients/:cid/utilities/43bh` (workbench)
+- ✅ Client model + auto-seeded "ABC Textile Mills" (file A-504, Single)
+- ✅ Sidebar shell (MSS × Assure / Audit Utilities) matching reference design
+- ✅ 9-module catalog: 43BH MSME Disallowance + Clause 44 - 3CD enabled (LIVE), other 7 "Coming Soon"
+- ✅ Sessions are now scoped to a client_id; `/sessions?client_id=...` filter
+- ✅ Add Client dialog (name + file_no + Single/Group)
+- ✅ Bug fix: MSME Profile editable grid now refreshes after Excel import (useEffect dep on `session?.profiles` array)
+- ✅ 14/14 iteration-2 backend tests pass · frontend e2e verified
 
 ## Backlog
 - **P1** Multi-FY history view with comparison metrics
