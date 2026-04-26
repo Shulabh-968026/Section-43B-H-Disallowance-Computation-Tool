@@ -29,7 +29,11 @@ function buildFYOptions() {
   return opts;
 }
 
-const DEFAULT_FY = "FY 2022-23";
+// Default to most recent completed FY (i.e., current FY - 1) since 43B(h) runs lag a year
+const DEFAULT_FY = (() => {
+  const opts = buildFYOptions();
+  return opts[1] || opts[0] || "";
+})();
 
 function formatTs(iso) {
   if (!iso) return "—";
