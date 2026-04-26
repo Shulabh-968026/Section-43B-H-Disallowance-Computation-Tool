@@ -1,0 +1,98 @@
+{
+  "theme": "light",
+  "archetype": "Archetype 4 (Swiss & High-Contrast)",
+  "rationale": "For an enterprise tax audit module like AssureAI, precision, trust, and data density are paramount. Using a Swiss-style high-contrast Light Theme avoids the 'gimmicky' feel of modern dark modes while establishing absolute authority and numerical legibility. This mirrors high-end financial tools like Bloomberg Terminal (in its clarity) or modern SaaS like Stripe.",
+  "typography": {
+    "heading_font": "IBM Plex Sans",
+    "body_font": "Inter",
+    "mono_font": "JetBrains Mono",
+    "text_sizes": {
+      "h1": "text-3xl md:text-4xl tracking-tight font-semibold text-gray-900",
+      "h2": "text-xl md:text-2xl tracking-tight font-semibold text-gray-900",
+      "h3": "text-lg font-medium text-gray-800",
+      "body": "text-sm text-gray-600",
+      "table_data": "text-sm font-mono tracking-tight text-gray-900",
+      "labels": "text-xs font-semibold tracking-[0.05em] uppercase text-gray-500"
+    }
+  },
+  "colors": {
+    "background": "#FFFFFF",
+    "surface": "#F9FAFB",
+    "border": "#E5E7EB",
+    "text_primary": "#111827",
+    "text_secondary": "#4B5563",
+    "brand_primary": "#000000",
+    "status": {
+      "disallowed": {
+        "text": "#DC2626",
+        "bg": "#FEF2F2",
+        "border": "#FECACA"
+      },
+      "allowed": {
+        "text": "#059669",
+        "bg": "#ECFDF5",
+        "border": "#A7F3D0"
+      },
+      "exempt": {
+        "text": "#2563EB",
+        "bg": "#EFF6FF",
+        "border": "#BFDBFE"
+      },
+      "unpaid": {
+        "text": "#D97706",
+        "bg": "#FFFBEB",
+        "border": "#FDE68A"
+      }
+    }
+  },
+  "layout_spacing": {
+    "philosophy": "Control Room Grid. Dense, precise, highly scannable.",
+    "container": "max-w-[1600px] w-full mx-auto px-4 md:px-8",
+    "gap": "gap-4 md:gap-6",
+    "component_radius": "rounded-sm",
+    "shadows": "shadow-none",
+    "borders": "border border-gray-200"
+  },
+  "components": {
+    "cards": "Flat background, 1px sharp border (border-gray-200). No soft shadows. For hover states on clickable KPI cards, use a subtle -translate-y-[2px] and a 2px solid bottom border in brand color (black).",
+    "tables": "High data density. Header row with subtle grey background (bg-gray-50) and uppercase tiny labels. Simple bottom-borders for rows (border-b border-gray-100). Financial amounts MUST be right-aligned. Use JetBrains Mono for all numeric strings, dates, and amounts. Add sticky headers for scrolling.",
+    "badges": "Square edges (rounded-sm), solid high-contrast borders with subtle tint backgrounds. Ensure they pop instantly.",
+    "tabs": "Customized Shadcn tabs: use a bottom-border underline look (border-b-2) instead of the default pill/card look to maintain the Swiss aesthetic.",
+    "buttons": "Primary buttons: black background, white text, 0px or 2px radius. Hover: bg-gray-800. Secondary: Outline borders, transparent bg, black text."
+  },
+  "features": [
+    "3-step workflow via Tabs: Year-End Excel Upload -> MSME Profile Editor -> Payment Books JSON Upload.",
+    "Summary Dashboard: 3 Clickable KPI Cards (Total Outstanding, Total Exempt, Final Disallowance). Clicking them MUST filter the audit table below.",
+    "Audit Table Grid: Creditor, Invoice #, Bill Date, Amount, Statutory Due Date, Payment Date, Delay Days, Status. (Status dynamically uses Badges)",
+    "Export to Excel button for transaction details.",
+    "Run Computation button to process the uploaded data.",
+    "Footer Disclaimers explicitly stating compliance rules."
+  ],
+  "accessibility_and_testing": {
+    "data_testids": "MANDATORY. Add robust data-testid to every interactive node: data-testid='tab-upload', data-testid='kpi-card-disallowance', data-testid='audit-table-row', data-testid='export-excel-btn', etc.",
+    "contrast": "Strict APCA/WCAG AA contrast. Never use light grey text on white."
+  },
+  "media": {
+    "images": [
+      {
+        "category": "logo",
+        "description": "AssureAI Monochrome Swiss Logo",
+        "url": "https://static.prod-images.emergentagent.com/jobs/861e7699-8291-4c3f-974f-7395e5f4698a/images/984a90ec68b0fe53c7ddbad819a54ec0caee229215958ebac2f0756d264f79b3.png"
+      },
+      {
+        "category": "background_texture",
+        "description": "Subtle data grid technical background (use for auth or header section if needed, 10% opacity)",
+        "url": "https://static.prod-images.emergentagent.com/jobs/861e7699-8291-4c3f-974f-7395e5f4698a/images/ce86f42a3a0b45a7c3028aa5d59cbf4c61ce0a0981d462822441f5932e58a38d.png"
+      }
+    ]
+  },
+  "instructions_to_main_agent": [
+    "Install and use 'lucide-react' or 'phosphor-react' for crisp, minimalist icons.",
+    "Format all monetary values strictly as Indian Rupees (INR) using `Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })`.",
+    "Ensure the layout can handle 1000s of rows visually (use scrolling in the table container, avoid full page scroll blowout).",
+    "Use standard HTML/Tailwind for the dashboard layout grid, but utilize Shadcn for Tabs, Table, Badge, and Buttons to save time.",
+    "Force Shadcn components into the 'Swiss' archetype by overriding border-radius to `rounded-sm` and removing `shadow-sm` classes where they appear.",
+    "Do NOT use placeholder images or logos. ONLY use the media URLs provided."
+  ],
+  "component_path_extension": ".js"
+}
