@@ -230,7 +230,7 @@ export default function Dashboard() {
               data-testid="run-compute-btn"
             >
               {busy ? <Loader2 className="animate-spin" size={14} /> : <Play size={14} />}
-              Run Computation
+              {session?.has_results ? "Rerun Computation" : "Run Computation"}
             </button>
           </div>
         </div>
