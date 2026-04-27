@@ -216,6 +216,7 @@ def compute_disallowance(
     bills: list[dict],
     profiles: list[dict],
     payments: list[dict],
+    force_fifo: bool = False,
 ) -> dict:
     """Apply Section 43B(h) rules: Exemption -> Statutory Due Date -> FIFO payment match -> Status."""
     # Profile lookup: exact (lower) + fuzzy fallback
@@ -317,7 +318,17 @@ def compute_disallowance(
             info = bill_clear_info.get(b["id"], {"fully_paid": False, "clear_date": None, "applied_payments": [], "remaining_unpaid": b["bill_amount"]})
 
             # Statutory due date
-            if b["analysis_type"] == "FIFO":
+            fifo_forced = False
+            if force_fifo:
+                vd = _date_from_iso(b["voucher_date"])
+                stat_due = (vd + timedelta(days=STATUTORY_DAYS)).isoformat() if vd else None
+                due_basis = "FIFO Forced"
+                # Mark only when source was OBR with a due_date — i.e. force actually overrode something
+                if b["analysis_type"] != "FIFO" and b["due_date"]:
+                    fifo_forced = True
+                else:
+                    fifo_forced = False
+            elif b["analysis_type"] == "FIFO":
                 vd = _date_from_iso(b["voucher_date"])
                 stat_due = (vd + timedelta(days=STATUTORY_DAYS)).isoformat() if vd else None
                 due_basis = "FIFO + 45 days"
@@ -388,6 +399,7 @@ def compute_disallowance(
                 "sector": sector,
                 "msme_type": msme_type,
                 "capital_goods": capital_goods,
+                "fifo_forced": fifo_forced,
             })
 
     # KPI summary
@@ -405,6 +417,8 @@ def compute_disallowance(
         "disallowed_count": sum(1 for r in audit_rows if r["status"] == "Disallowed"),
         "allowed_count": sum(1 for r in audit_rows if r["status"] == "Allowed"),
         "exempt_count": sum(1 for r in audit_rows if r["status"] == "Exempt"),
+        "fifo_forced_count": sum(1 for r in audit_rows if r.get("fifo_forced")),
+        "force_fifo": bool(force_fifo),
         "computed_at": datetime.now(timezone.utc).isoformat(),
     }
 
@@ -685,7 +699,7 @@ async def upload_payments(sid: str, file: UploadFile = File(...)):
 
 
 @api_router.post("/sessions/{sid}/compute")
-async def compute_session(sid: str):
+async def compute_session(sid: str, force_fifo: bool = False):
     doc = await db.sessions.find_one({"id": sid}, {"_id": 0})
     if not doc:
         raise HTTPException(404, "Session not found")
@@ -694,7 +708,7 @@ async def compute_session(sid: str):
         raise HTTPException(400, "Year-end bills not uploaded")
     profiles = doc.get("profiles", [])
     payments = doc.get("payments", [])
-    result = compute_disallowance(bills, profiles, payments)
+    result = compute_disallowance(bills, profiles, payments, force_fifo=force_fifo)
     await db.sessions.update_one({"id": sid}, {"$set": {"results": result}})
     return result
 
@@ -731,6 +745,7 @@ async def export_results(sid: str):
             "Source Due Date": r["source_due_date"] or "",
             "Statutory Due Date": r["statutory_due_date"] or "",
             "Due Date Basis": r["due_date_basis"],
+            "FIFO Forced": "Yes" if r.get("fifo_forced") else "",
             "Payment Date": r["payment_date"] or "",
             "Delay Days": r["delay_days"] if r["delay_days"] is not None else "",
             "Year-End Flag": r["year_end_flag"],
@@ -756,6 +771,8 @@ async def export_results(sid: str):
             ["Disallowed Count", summary["disallowed_count"]],
             ["Allowed Count", summary["allowed_count"]],
             ["Exempt Count", summary["exempt_count"]],
+            ["Force FIFO Applied", "Yes" if summary.get("force_fifo") else "No"],
+            ["FIFO Forced Bill Count", summary.get("fifo_forced_count", 0)],
             ["Computed At (UTC)", summary["computed_at"]],
         ], columns=["Metric", "Value"])
         summary_df.to_excel(writer, sheet_name="Summary", index=False)
@@ -766,6 +783,7 @@ async def export_results(sid: str):
         disc_df = pd.DataFrame([
             ["Disclaimer 1", "Outstanding amount includes GST; disallowance is calculated on the gross amount for conservative compliance."],
             ["Disclaimer 2", "In the absence of a tracked credit agreement, a statutory maximum of 45 days is assumed."],
+            ["Disclaimer 3", "When 'Force FIFO' is enabled, all bills are evaluated against Voucher Date + 45 days, ignoring any source Due Date provided by the books."],
         ], columns=["#", "Note"])
         disc_df.to_excel(writer, sheet_name="Disclaimers", index=False)
 

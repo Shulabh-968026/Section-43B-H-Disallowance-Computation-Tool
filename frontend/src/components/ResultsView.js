@@ -234,15 +234,16 @@ export default function ResultsView({ session, results, onRecompute }) {
           <table className="audit-table" data-testid="audit-table">
             <thead>
               <tr>
-                <th>Creditor</th>
+                <th style={{ minWidth: 180 }}>Creditor</th>
                 <th>Invoice #</th>
                 <th>Bill Date</th>
                 <th className="num">Amount</th>
-                <th>Statutory Due Date</th>
+                <th style={{ minWidth: 150 }}>Statutory Due Date</th>
                 <th>Payment Date</th>
                 <th className="num">Delay (Days)</th>
                 <th>Status</th>
                 <th className="num">Disallowance</th>
+                <th style={{ minWidth: 280, maxWidth: 360 }}>Reason</th>
               </tr>
             </thead>
             <tbody>
@@ -258,6 +259,14 @@ export default function ResultsView({ session, results, onRecompute }) {
                   <td className="font-mono text-xs">
                     <div>{formatDate(r.statutory_due_date)}</div>
                     <div className="text-[10px] text-gray-500">{r.due_date_basis}</div>
+                    {r.fifo_forced && (
+                      <span
+                        className="inline-flex items-center mt-1 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-sm border border-amber-300 bg-amber-50 text-amber-800"
+                        data-testid="fifo-forced-badge"
+                      >
+                        FIFO Forced
+                      </span>
+                    )}
                   </td>
                   <td className="font-mono text-xs">
                     {r.payment_date ? formatDate(r.payment_date) : <span className="text-amber-600">Unpaid</span>}
@@ -271,7 +280,6 @@ export default function ResultsView({ session, results, onRecompute }) {
                   </td>
                   <td>
                     <StatusBadge status={r.status} />
-                    <div className="text-[10px] text-gray-500 mt-1">{r.reason}</div>
                   </td>
                   <td className="num font-semibold">
                     {r.status === "Disallowed" ? (
@@ -280,11 +288,18 @@ export default function ResultsView({ session, results, onRecompute }) {
                       <span className="text-gray-400">₹0</span>
                     )}
                   </td>
+                  <td
+                    className="text-xs text-gray-700 leading-snug"
+                    style={{ minWidth: 280, maxWidth: 360, whiteSpace: "normal", wordBreak: "break-word" }}
+                    data-testid="audit-reason-cell"
+                  >
+                    {r.reason}
+                  </td>
                 </tr>
               ))}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={9} className="text-center text-gray-500 py-12 text-sm">
+                  <td colSpan={10} className="text-center text-gray-500 py-12 text-sm">
                     No bills match the current filter.
                   </td>
                 </tr>

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Loader2, Play, Plus } from "lucide-react";
+import { ArrowLeft, Loader2, Play, Plus, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Checkbox } from "@/components/ui/checkbox";
 import { api } from "@/lib/api";
 import AppShell from "@/components/AppShell";
 import Footer from "@/components/Footer";
@@ -20,11 +21,16 @@ export default function Dashboard() {
   const [tab, setTab] = useState("yearend");
   const [busy, setBusy] = useState(false);
   const [bootstrapping, setBootstrapping] = useState(true);
+  const [forceFifo, setForceFifo] = useState(false);
 
   const loadSession = useCallback(async (id) => {
     const { data } = await api.get(`/sessions/${id}`);
     setSession(data);
     setResults(data.results || null);
+    // Sync forceFifo from the most recent computation if any
+    if (data.results?.summary?.force_fifo !== undefined) {
+      setForceFifo(!!data.results.summary.force_fifo);
+    }
     return data;
   }, []);
 
@@ -92,11 +98,16 @@ export default function Dashboard() {
     }
     setBusy(true);
     try {
-      const { data } = await api.post(`/sessions/${sid}/compute`);
+      const { data } = await api.post(`/sessions/${sid}/compute`, null, {
+        params: { force_fifo: forceFifo },
+      });
       setResults(data);
       await loadSession(sid);
       setTab("results");
-      toast.success(`Computed · ${data.summary.disallowed_count} disallowed bills`);
+      const forced = data.summary?.fifo_forced_count || 0;
+      toast.success(
+        `Computed · ${data.summary.disallowed_count} disallowed${forceFifo ? ` · ${forced} FIFO forced` : ""}`,
+      );
     } catch (e) {
       toast.error(e?.response?.data?.detail || "Computation failed");
     } finally {
@@ -174,7 +185,7 @@ export default function Dashboard() {
               </div>
             )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
             <Link
               to={`/clients/${cid}/utilities/43bh`}
               className="btn-outline-swiss flex items-center gap-2"
@@ -182,6 +193,36 @@ export default function Dashboard() {
             >
               <Plus size={14} /> New Run
             </Link>
+            <div
+              className={`flex items-center gap-2 px-3 h-[42px] rounded-sm border cursor-pointer select-none transition ${
+                forceFifo
+                  ? "border-amber-500 bg-amber-50 text-amber-900"
+                  : "border-gray-200 bg-white text-gray-700 hover:border-gray-900"
+              }`}
+              onClick={() => setForceFifo((v) => !v)}
+              role="checkbox"
+              aria-checked={forceFifo}
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === " " || e.key === "Enter") {
+                  e.preventDefault();
+                  setForceFifo((v) => !v);
+                }
+              }}
+              data-testid="force-fifo-toggle"
+              title="Ignore source Due Date and apply Voucher Date + 45 days for all bills"
+            >
+              <Checkbox
+                checked={forceFifo}
+                tabIndex={-1}
+                className="rounded-sm border-gray-400 data-[state=checked]:bg-amber-600 data-[state=checked]:border-amber-600 pointer-events-none"
+                data-testid="force-fifo-checkbox"
+              />
+              <span className="flex items-center gap-1.5 text-xs font-medium">
+                <Zap size={13} className={forceFifo ? "text-amber-600" : "text-gray-500"} />
+                Force FIFO
+              </span>
+            </div>
             <button
               onClick={runCompute}
               disabled={busy || !session?.has_yearend}
